@@ -688,7 +688,7 @@ struct LlamaChatSession::Impl {
                 if (cancelled.load()) return false;
                 if (status != 0) {
                     const std::string detail = TakeLastNativeError();
-                    error = "GGUF 推理前向计算失败（状态码 " + std::to_string(status) + "）" + (detail.empty() ? "" : ("：" + detail)); return false;
+                    error = "GGUF 推理前向计算失败（状态码 " + std::to_string(status) + "）" + (detail.empty() ? "" : (": " + detail)); return false;
                 }
                 if (syncMtp && mtpContext && mtpEmbdDim > 0 && mtpKvSynced) {
                     const float* hBase = llama_get_embeddings_nextn(context);
@@ -708,7 +708,7 @@ struct LlamaChatSession::Impl {
             }
             return true;
         } catch (const std::exception& e) {
-            error = std::string("GGUF 后端计算异常：") + e.what(); return false;
+            error = std::string("GGUF 后端计算异常: ") + e.what(); return false;
         } catch (...) {
             error = "GGUF 后端发生未知计算异常"; return false;
         }
@@ -927,10 +927,10 @@ bool LlamaChatSession::Load(const std::string& modelPath, int threadCount, int c
         modelParams.progress_callback_user_data = &impl_->cancelled;
         impl_->model = llama_model_load_from_file(modelPath.c_str(), modelParams);
         if (!impl_->model) {
-            if (impl_->cancelled.load()) error = "模型加载已取消";
+            if (impl_->cancelled.load()) error = "Model loading was cancelled";
             else {
                 const std::string detail = TakeLastNativeError();
-                error = "GGUF 模型加载失败" + (detail.empty() ? "，请检查模型文件完整性和可用内存" : ("：" + detail));
+                error = "Failed to load GGUF model" + (detail.empty() ? ": check that the model file is complete and that enough memory is available" : (": " + detail));
             }
             return false;
         }
@@ -1022,7 +1022,7 @@ bool LlamaChatSession::Load(const std::string& modelPath, int threadCount, int c
         }
         if (!impl_->context) {
             const std::string detail = TakeLastNativeError();
-            error = "无法创建 " + std::to_string(effectiveCtx) + " token 推理上下文" + (detail.empty() ? "（可用内存不足或架构不兼容）" : ("：" + detail));
+            error = "无法创建 " + std::to_string(effectiveCtx) + " token 推理上下文" + (detail.empty() ? "（可用内存不足或架构不兼容）" : (": " + detail));
             impl_->Clear();
             return false;
         }
@@ -1090,7 +1090,7 @@ bool LlamaChatSession::Load(const std::string& modelPath, int threadCount, int c
         return true;
     } catch (const std::exception& e) {
         impl_->Clear();
-        error = std::string("GGUF 模型加载异常：") + e.what(); return false;
+        error = std::string("GGUF 模型加载异常: ") + e.what(); return false;
     } catch (...) {
         impl_->Clear();
         error = "GGUF 模型加载发生未知异常"; return false;
@@ -1164,7 +1164,7 @@ LlamaChatResult LlamaChatSession::Generate(const LlamaChatRequest& request,
         try {
             rc = mtmd_helper_eval_chunks(impl_->mtmdCtx, impl_->context, chunks.ptr.get(), 0, 0, impl_->batchSize, true, &newPast);
         } catch (const std::exception& e) {
-            result.finish = LlamaChatFinish::Error; result.error = std::string("视觉编码计算异常：") + e.what(); return result;
+            result.finish = LlamaChatFinish::Error; result.error = std::string("视觉编码计算异常: ") + e.what(); return result;
         } catch (...) {
             result.finish = LlamaChatFinish::Error; result.error = "视觉编码发生未知计算异常"; return result;
         }
@@ -1554,7 +1554,7 @@ LlamaChatResult LlamaChatSession::Generate(const LlamaChatRequest& request,
             }
         }
     } catch (const std::exception& e) {
-        result.error = std::string("GGUF 生成异常：") + e.what();
+        result.error = std::string("GGUF 生成异常: ") + e.what();
     } catch (...) {
         result.error = "GGUF 生成发生未知异常";
     }
