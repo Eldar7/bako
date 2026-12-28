@@ -77,7 +77,7 @@ import kotlin.math.roundToInt
     }
     val statusBubbleText = remember(activeMood, llmState.pendingApproval, llmState.error, bgTask, pet.id) {
         when (activeMood) {
-            PetMood.Approval -> trStaticApproval(llmState.pendingApproval?.toolName); PetMood.Error -> "刚刚出错了，看看详情吧"; PetMood.Thinking -> pet.quotes.pick(pet.quotes.thinking, "思考中…")
+            PetMood.Approval -> trStaticApproval(llmState.pendingApproval?.toolName); PetMood.Error -> "Something went wrong. See details for more information."; PetMood.Thinking -> pet.quotes.pick(pet.quotes.thinking, "思考中…")
             PetMood.Working -> bgTask?.detail?.takeIf { it.isNotBlank() }?.take(24) ?: pet.quotes.pick(pet.quotes.working, "运行工具中…")
             PetMood.Happy -> pet.quotes.pick(pet.quotes.happy, "完成啦！"); PetMood.Sleepy, PetMood.Idle -> null
         }
