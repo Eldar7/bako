@@ -167,7 +167,7 @@ fun DiagnosticsFeedbackDialog(
                                     cm.setPrimaryClip(ClipData.newPlainText("Bako Diagnostics", preview!!.markdownSummary))
                                     Toast.makeText(context, "Redacted summary copied", Toast.LENGTH_SHORT).show()
                                 }
-                            }) { Text("复制", color = OmniColors.Muted, style = MaterialTheme.typography.labelMedium) }
+                            }) { Text("Copy", color = OmniColors.Muted, style = MaterialTheme.typography.labelMedium) }
                         }
                     }
                 }
@@ -193,7 +193,7 @@ fun DiagnosticsFeedbackDialog(
                                     Toast.makeText(context, "Redacted diagnostics uploaded", Toast.LENGTH_SHORT).show()
                                 }
                             }.onFailure { err ->
-                                uploadResult = false to "${err.message ?: "Upload failed"}（可改用「Export .zip」或「Open GitHub」）"
+                                uploadResult = false to "${err.message ?: "Upload failed"} (you can use Export .zip or Open GitHub instead)"
                             }
                         }
                     }
