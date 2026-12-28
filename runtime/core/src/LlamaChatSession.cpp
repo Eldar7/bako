@@ -688,7 +688,7 @@ struct LlamaChatSession::Impl {
                 if (cancelled.load()) return false;
                 if (status != 0) {
                     const std::string detail = TakeLastNativeError();
-                    error = "GGUF inference forward pass failed (status code " + std::to_string(status) + " )" + (detail.empty() ? "" : (": " + detail)); return false;
+                    error = "GGUF inference forward pass failed (status code " + std::to_string(status) + ")" + (detail.empty() ? "" : (": " + detail)); return false;
                 }
                 if (syncMtp && mtpContext && mtpEmbdDim > 0 && mtpKvSynced) {
                     const float* hBase = llama_get_embeddings_nextn(context);
@@ -1151,7 +1151,7 @@ LlamaChatResult LlamaChatSession::Generate(const LlamaChatRequest& request,
         while (rc == 0 && static_cast<int>(mtmd_helper_get_n_tokens(chunks.ptr.get())) + request.maxNewTokens > impl_->contextTokens && history.size() > 2) {
             result.droppedMessages += DropOldestTurn(history); rc = tokVision();
         }
-        if (rc != 0 || !chunks.ptr) { result.error = "Failed to encode multimodal text-and-image input (error code " + std::to_string(rc) + " )"; return result; }
+        if (rc != 0 || !chunks.ptr) { result.error = "Failed to encode multimodal text-and-image input (error code " + std::to_string(rc) + ")"; return result; }
         const size_t nVis = mtmd_helper_get_n_tokens(chunks.ptr.get());
         if (static_cast<int>(nVis) + request.maxNewTokens > impl_->contextTokens) { result.error = "The text-and-image input exceeds the context size. Increase the context window in Settings or shorten the conversation history."; return result; }
         result.promptTokens = static_cast<int>(nVis); llama_memory_clear(memory, true);
