@@ -345,7 +345,7 @@ private val MiniMaxH3ResolutionPresets = listOf(VideoResolutionPreset(480, 288, 
                                     val deviceTotalRamGb = remember(context) { runCatching { com.tiggy.bako.data.DeviceHardwareProbe.read(context).totalRamGb }.getOrDefault(12.0) }
                                     if (llmState.contextTokens >= 65_536 && deviceTotalRamGb < 18.0) {
                                         Text(
-                                            "上下文 ${formatTokenCount(llmState.contextTokens)}，本机约 ${deviceTotalRamGb.roundToInt()} GB 内存可能吃紧，建议开启 KV 量化或调至 8K–32K。",
+                                            "Context: ${formatTokenCount(llmState.contextTokens)}. With about ${deviceTotalRamGb.roundToInt()} GB RAM, memory may be tight. Consider enabling KV-cache quantization or reducing the context to 8K–32K tokens.",
                                             color = OmniColors.Warning,
                                             style = MaterialTheme.typography.labelSmall
                                         )
