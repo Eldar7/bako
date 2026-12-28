@@ -31,17 +31,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private enum class FeedbackHubTab(val label: String) {
-    MySubmissions("我的反馈进度"),
-    WishWall("提交许愿")
+    MySubmissions("My submissions"),
+    WishWall("Submit a request")
 }
 
 private data class WishCategoryOption(val key: String, val label: String)
 
 private val WISH_CATEGORIES = listOf(
-    WishCategoryOption("feature", "功能建议"),
-    WishCategoryOption("model", "模型支持"),
-    WishCategoryOption("performance", "性能优化"),
-    WishCategoryOption("ui", "界面体验")
+    WishCategoryOption("feature", "Feature request"),
+    WishCategoryOption("model", "Model support"),
+    WishCategoryOption("performance", "Performance"),
+    WishCategoryOption("ui", "UI & UX")
 )
 
 /**
@@ -76,10 +76,10 @@ fun DiagnosticsTrackingSheet(
             res.onSuccess { changed ->
                 withContext(Dispatchers.IO) { DiagnosticsSubmissionStore.markAllRead(context) }
                 if (!silent) {
-                    syncNotice = if (changed > 0) "已同步 $changed 条最新处理进展" else "已是最新状态"
+                    syncNotice = if (changed > 0) "Synced $changed latest status updates" else "Everything is up to date"
                 }
             }.onFailure { err ->
-                if (!silent) syncNotice = err.message ?: "同步失败，请检查网络"
+                if (!silent) syncNotice = err.message ?: "Sync failed. Check your network connection."
             }
         }
     }
@@ -96,7 +96,7 @@ fun DiagnosticsTrackingSheet(
         }
     }
 
-    OmniSheet(title = "反馈进度与许愿墙", onDismiss = onDismiss) {
+    OmniSheet(title = "Feedback & requests", onDismiss = onDismiss) {
         Column(
             modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -130,11 +130,11 @@ fun DiagnosticsTrackingSheet(
                         runCatching {
                             val origin = DiagnosticsSubmissionStore.relayBaseOrigin(com.tiggy.bako.diagnostics.DiagnosticsConsentStore.endpointUrl(context))
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(origin)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                        }.onFailure { Toast.makeText(context, "无法打开浏览器", Toast.LENGTH_SHORT).show() }
+                        }.onFailure { Toast.makeText(context, "Could not open browser", Toast.LENGTH_SHORT).show() }
                     },
                     modifier = Modifier.size(38.dp)
                 ) {
-                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, "打开 logs.bako.run 公示页", tint = OmniColors.Muted, modifier = Modifier.size(18.dp))
+                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, "Open the logs.bako.run public status page", tint = OmniColors.Muted, modifier = Modifier.size(18.dp))
                 }
             }
 
@@ -152,7 +152,7 @@ fun DiagnosticsTrackingSheet(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                "仅显示本机提交记录，完整公示见 logs.bako.run。",
+                                "Only submissions from this device are shown here. See logs.bako.run for the public status board.",
                                 color = OmniColors.Muted,
                                 style = MaterialTheme.typography.labelSmall,
                                 modifier = Modifier.weight(1f)
@@ -165,7 +165,7 @@ fun DiagnosticsTrackingSheet(
                                 if (syncing) {
                                     CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = OmniColors.Accent)
                                 } else {
-                                    Icon(Icons.Outlined.Refresh, "刷新进度", tint = OmniColors.Accent, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Outlined.Refresh, "Refresh status", tint = OmniColors.Accent, modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
@@ -185,9 +185,9 @@ fun DiagnosticsTrackingSheet(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Text("暂无提交记录", color = OmniColors.Ink, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                Text("No submissions yet", color = OmniColors.Ink, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                                 Text(
-                                    "上传日志或提交许愿后，可在此跟踪进度与回复。",
+                                    "上传Log或Submit a request后，可在此跟踪进度与回复。",
                                     color = OmniColors.Dim,
                                     style = MaterialTheme.typography.bodySmall
                                 )
@@ -217,7 +217,7 @@ fun DiagnosticsTrackingSheet(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            "内容会自动脱敏，24 小时内最多提交 2 条。",
+                            "Content is automatically redacted. You can submit up to 2 requests every 24 hours.",
                             color = OmniColors.Muted,
                             style = MaterialTheme.typography.labelSmall,
                             modifier = Modifier.padding(10.dp)
@@ -251,7 +251,7 @@ fun DiagnosticsTrackingSheet(
                     OmniTextField(
                         value = wishTitle,
                         onValueChange = { wishTitle = it.take(80); wishResult = null },
-                        label = "标题（4–80 字）",
+                        label = "Title (4–80 characters)",
                         minLines = 1,
                         maxLines = 1,
                         modifier = Modifier.fillMaxWidth()
@@ -259,7 +259,7 @@ fun DiagnosticsTrackingSheet(
                     OmniTextField(
                         value = wishDetail,
                         onValueChange = { wishDetail = it.take(600); wishResult = null },
-                        label = "详情（可选）",
+                        label = "Details (optional)",
                         minLines = 3,
                         maxLines = 5,
                         modifier = Modifier.fillMaxWidth()
@@ -282,10 +282,10 @@ fun DiagnosticsTrackingSheet(
                                         wishTitle = ""
                                         wishDetail = ""
                                         wishResult = null
-                                        syncNotice = "许愿已收到！已加入「我的反馈进度」持续跟踪审核与排期。"
+                                        syncNotice = "Request已收到！已加入「My submissions」持续跟踪审核与排期。"
                                         tab = FeedbackHubTab.MySubmissions
                                     }.onFailure { err ->
-                                        wishResult = false to (err.message ?: "提交失败，请稍后重试")
+                                        wishResult = false to (err.message ?: "Submission failed. Please try again later.")
                                     }
                                 }
                             }
@@ -294,7 +294,7 @@ fun DiagnosticsTrackingSheet(
                                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = OmniColors.OnAccent)
                                 Spacer(Modifier.width(8.dp))
                             }
-                            Text(if (submittingWish) "校验并提交中…" else "提交许愿")
+                            Text(if (submittingWish) "Validating and submitting…" else "Submit a request")
                         }
                     }
                     }
@@ -323,11 +323,11 @@ private fun TrackedSubmissionCard(item: TrackedSubmission) {
                 StatusPill(sevLabel, sevColor)
                 StatusPill(stLabel, stColor)
                 if (item.fixedVersion.isNotBlank()) {
-                    StatusPill("版本 ${item.fixedVersion}", OmniColors.Accent)
+                    StatusPill("Version ${item.fixedVersion}", OmniColors.Accent)
                 }
             }
             Text(
-                item.title.ifBlank { if (item.kind == "wish") "许愿记录" else "诊断日志 #${item.fingerprint}" },
+                item.title.ifBlank { if (item.kind == "wish") "Feature request" else "Diagnostic report #${item.fingerprint}" },
                 color = OmniColors.Ink,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
@@ -341,15 +341,15 @@ private fun TrackedSubmissionCard(item: TrackedSubmission) {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("开发者答复", color = OmniColors.Accent, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                        Text("Developer response", color = OmniColors.Accent, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
                         Text(item.reply, color = OmniColors.Ink, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
             Text(
                 buildString {
-                    append(if (item.kind == "wish") "许愿" else "日志")
-                    if (item.fingerprint.isNotBlank()) append(" · 指纹 ${item.fingerprint}")
+                    append(if (item.kind == "wish") "Request" else "Log")
+                    if (item.fingerprint.isNotBlank()) append(" · Fingerprint ${item.fingerprint}")
                     if (item.submittedAtIso.isNotBlank()) append(" · ${item.submittedAtIso.take(10)}")
                 },
                 color = OmniColors.Dim,
@@ -372,27 +372,27 @@ private fun StatusPill(label: String, tint: Color) {
 
 @Composable
 private fun severityBadgeStyle(severity: String, kind: String): Pair<String, Color> {
-    if (kind == "wish") return "许愿" to OmniColors.Accent
+    if (kind == "wish") return "Request" to OmniColors.Accent
     return when (severity.lowercase()) {
-        "p0" -> "P0 紧急" to OmniColors.Danger
-        "p1" -> "P1 高" to OmniColors.Warning
-        "p2" -> "P2 中" to OmniColors.Accent
-        "p3", "env" -> "P3 环境/低" to OmniColors.Muted
-        else -> "待分级" to OmniColors.Muted
+        "p0" -> "P0 Critical" to OmniColors.Danger
+        "p1" -> "P1 High" to OmniColors.Warning
+        "p2" -> "P2 Medium" to OmniColors.Accent
+        "p3", "env" -> "P3 Environment/Low" to OmniColors.Muted
+        else -> "Unclassified" to OmniColors.Muted
     }
 }
 
 @Composable
 private fun statusBadgeStyle(status: String): Pair<String, Color> = when (status.lowercase()) {
-    "fixed" -> "已修复" to OmniColors.Success
-    "fixing" -> "修复中" to OmniColors.Accent
-    "triaging" -> "排查中" to OmniColors.Warning
-    "env_or_usage" -> "使用/环境问题" to OmniColors.Muted
-    "wontfix" -> "暂不处理" to OmniColors.Dim
-    "pending_review" -> "待筛选" to OmniColors.Muted
-    "evaluating" -> "评估中" to OmniColors.Warning
-    "planned" -> "已采纳" to OmniColors.Accent
-    "shipped" -> "已上线" to OmniColors.Success
-    "declined" -> "暂不计划" to OmniColors.Dim
-    else -> "已收录" to OmniColors.Muted
+    "fixed" -> "Fixed" to OmniColors.Success
+    "fixing" -> "In progress" to OmniColors.Accent
+    "triaging" -> "Investigating" to OmniColors.Warning
+    "env_or_usage" -> "Usage/environment issue" to OmniColors.Muted
+    "wontfix" -> "Won't fix" to OmniColors.Dim
+    "pending_review" -> "Pending review" to OmniColors.Muted
+    "evaluating" -> "Under evaluation" to OmniColors.Warning
+    "planned" -> "Accepted" to OmniColors.Accent
+    "shipped" -> "Shipped" to OmniColors.Success
+    "declined" -> "Not planned" to OmniColors.Dim
+    else -> "Recorded" to OmniColors.Muted
 }
