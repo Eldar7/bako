@@ -37,17 +37,17 @@ fun DiagnosticsConsentDialog(
     AlertDialog(
         onDismissRequest = onDecline,
         containerColor = OmniColors.Raised,
-        title = { Text("帮助改进 Bako", color = OmniColors.Ink, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) },
+        title = { Text("Help improve Bako", color = OmniColors.Ink, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "发生错误或崩溃时，是否允许自动上传脱敏诊断日志至 logs.bako.run？",
+                    "When an error or crash occurs, may we automatically upload a redacted diagnostic report to logs.bako.run?",
                     color = OmniColors.Ink,
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Surface(shape = RoundedCornerShape(10.dp), color = OmniColors.Field, border = BorderStroke(0.5.dp, OmniColors.Line), modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        "• 仅含机型、芯片、内存、后端与报错摘要\n• 不含聊天记录、密钥、路径与序列号\n• 随时可在「设置」关闭，保持离线",
+                        "• Includes only device model, chip, memory, backend, and error summary\n• Excludes chats, secrets, file paths, and serial numbers\n• You can turn this off anytime in Settings to stay offline",
                         color = OmniColors.Muted,
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.padding(10.dp)
@@ -56,10 +56,10 @@ fun DiagnosticsConsentDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onAccept) { Text("同意上传", color = OmniColors.Accent, fontWeight = FontWeight.Medium) }
+            TextButton(onClick = onAccept) { Text("Allow upload", color = OmniColors.Accent, fontWeight = FontWeight.Medium) }
         },
         dismissButton = {
-            TextButton(onClick = onDecline) { Text("仅本机离线", color = OmniColors.Muted) }
+            TextButton(onClick = onDecline) { Text("Keep diagnostics on this device", color = OmniColors.Muted) }
         }
     )
 }
@@ -91,7 +91,7 @@ fun DiagnosticsFeedbackDialog(
         }.onSuccess { built ->
             preview = built; loading = false
         }.onFailure { err ->
-            loadError = err.message ?: "无法生成脱敏诊断预览"; loading = false
+            loadError = err.message ?: "Could not create a redacted diagnostic preview"; loading = false
         }
     }
     var alreadyUploaded by remember { mutableStateOf(false) }
@@ -107,7 +107,7 @@ fun DiagnosticsFeedbackDialog(
     AlertDialog(
         onDismissRequest = { if (!uploading) onDismiss() },
         containerColor = OmniColors.Raised,
-        title = { Text("上传 / 导出脱敏诊断日志", color = OmniColors.Ink, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) },
+        title = { Text("Upload / Export Redacted Diagnostics", color = OmniColors.Ink, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
@@ -115,7 +115,7 @@ fun DiagnosticsFeedbackDialog(
             ) {
                 Surface(shape = RoundedCornerShape(10.dp), color = OmniColors.Field, border = BorderStroke(0.5.dp, OmniColors.Line), modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        "已自动剥离密钥、路径、IP 与聊天内容，确认后才会发送。",
+                        "Secrets, paths, IP addresses, and chat content have been removed. Nothing is sent until you confirm.",
                         color = OmniColors.Muted,
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.padding(10.dp)
@@ -124,7 +124,7 @@ fun DiagnosticsFeedbackDialog(
                 OmniTextField(
                     value = userNote,
                     onValueChange = { userNote = it.take(400); uploadResult = null },
-                    label = "补充备注（可选）",
+                    label = "Additional note (optional)",
                     minLines = 2,
                     maxLines = 3,
                     modifier = Modifier.fillMaxWidth()
@@ -135,11 +135,11 @@ fun DiagnosticsFeedbackDialog(
                 when {
                     loading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = OmniColors.Accent)
-                        Text("正在收集并脱敏运行环境与日志…", color = OmniColors.Muted, style = MaterialTheme.typography.bodySmall)
+                        Text("Collecting environment details and redacting logs…", color = OmniColors.Muted, style = MaterialTheme.typography.bodySmall)
                     }
                     loadError != null -> Text(loadError.orEmpty(), color = OmniColors.Danger, style = MaterialTheme.typography.bodySmall)
                     preview != null -> {
-                        Text("即将发送的脱敏内容预览（指纹 ${preview!!.fingerprint}）", color = OmniColors.Ink, style = MaterialTheme.typography.labelMedium)
+                        Text("Preview of the redacted report (fingerprint ${preview!!.fingerprint})", color = OmniColors.Ink, style = MaterialTheme.typography.labelMedium)
                         Surface(shape = RoundedCornerShape(10.dp), color = OmniColors.Surface, border = BorderStroke(0.5.dp, OmniColors.Line), modifier = Modifier.fillMaxWidth()) {
                             Text(
                                 text = preview!!.markdownSummary,
@@ -153,19 +153,19 @@ fun DiagnosticsFeedbackDialog(
                                 TextButton(enabled = !uploading, onClick = {
                                     runCatching {
                                         context.startActivity(Intent.createChooser(DiagnosticsExporter.buildShareIntent(context, zip), zip.name))
-                                    }.onFailure { err -> Toast.makeText(context, err.message ?: "导出失败", Toast.LENGTH_SHORT).show() }
-                                }) { Text("导出 .zip", color = OmniColors.Ink, style = MaterialTheme.typography.labelMedium) }
+                                    }.onFailure { err -> Toast.makeText(context, err.message ?: "Export failed", Toast.LENGTH_SHORT).show() }
+                                }) { Text("Export .zip", color = OmniColors.Ink, style = MaterialTheme.typography.labelMedium) }
                             }
                             TextButton(enabled = !uploading, onClick = {
                                 runCatching {
                                     context.startActivity(DiagnosticsExporter.buildGitHubIssueIntent(preview!!, userNote))
-                                }.onFailure { err -> Toast.makeText(context, err.message ?: "无法打开浏览器", Toast.LENGTH_SHORT).show() }
-                            }) { Text("去 GitHub", color = OmniColors.Muted, style = MaterialTheme.typography.labelMedium) }
+                                }.onFailure { err -> Toast.makeText(context, err.message ?: "Could not open browser", Toast.LENGTH_SHORT).show() }
+                            }) { Text("Open GitHub", color = OmniColors.Muted, style = MaterialTheme.typography.labelMedium) }
                             TextButton(enabled = !uploading, onClick = {
                                 runCatching {
                                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                     cm.setPrimaryClip(ClipData.newPlainText("Bako Diagnostics", preview!!.markdownSummary))
-                                    Toast.makeText(context, "已复制脱敏摘要", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "Redacted summary copied", Toast.LENGTH_SHORT).show()
                                 }
                             }) { Text("复制", color = OmniColors.Muted, style = MaterialTheme.typography.labelMedium) }
                         }
@@ -187,13 +187,13 @@ fun DiagnosticsFeedbackDialog(
                             uploading = false
                             res.onSuccess { body ->
                                 if (body.startsWith("already_uploaded:")) {
-                                    uploadResult = true to "相同日志已上传（指纹 ${p.fingerprint}），无需重复提交"
+                                    uploadResult = true to "This report was already uploaded (fingerprint ${p.fingerprint}). No need to submit it again."
                                 } else {
-                                    uploadResult = true to "已上传（指纹 ${p.fingerprint}），可在「反馈与许愿」查看进度"
-                                    Toast.makeText(context, "脱敏诊断日志已上传", Toast.LENGTH_SHORT).show()
+                                    uploadResult = true to "Uploaded (fingerprint ${p.fingerprint}). You can track it under Feedback & Requests."
+                                    Toast.makeText(context, "Redacted diagnostics uploaded", Toast.LENGTH_SHORT).show()
                                 }
                             }.onFailure { err ->
-                                uploadResult = false to "${err.message ?: "上传失败"}（可改用「导出 .zip」或「去 GitHub」）"
+                                uploadResult = false to "${err.message ?: "Upload failed"}（可改用「Export .zip」或「Open GitHub」）"
                             }
                         }
                     }
@@ -204,10 +204,10 @@ fun DiagnosticsFeedbackDialog(
                     }
                     Text(
                         when {
-                            uploading -> "上传中…"
-                            alreadyUploaded -> "已上传"
-                            !hasContent -> "请填写备注"
-                            else -> "上传日志"
+                            uploading -> "Uploading…"
+                            alreadyUploaded -> "Uploaded"
+                            !hasContent -> "Please add a note"
+                            else -> "Upload report"
                         },
                         color = if (hasContent && !alreadyUploaded) OmniColors.Accent else OmniColors.Dim,
                         fontWeight = FontWeight.Medium
@@ -216,7 +216,7 @@ fun DiagnosticsFeedbackDialog(
             }
         },
         dismissButton = {
-            TextButton(enabled = !uploading, onClick = onDismiss) { Text("关闭", color = OmniColors.Muted) }
+            TextButton(enabled = !uploading, onClick = onDismiss) { Text("Close", color = OmniColors.Muted) }
         }
     )
 }
