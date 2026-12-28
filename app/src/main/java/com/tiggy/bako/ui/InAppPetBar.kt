@@ -77,9 +77,9 @@ import kotlin.math.roundToInt
     }
     val statusBubbleText = remember(activeMood, llmState.pendingApproval, llmState.error, bgTask, pet.id) {
         when (activeMood) {
-            PetMood.Approval -> trStaticApproval(llmState.pendingApproval?.toolName); PetMood.Error -> "Something went wrong. See details for more information."; PetMood.Thinking -> pet.quotes.pick(pet.quotes.thinking, "思考中…")
-            PetMood.Working -> bgTask?.detail?.takeIf { it.isNotBlank() }?.take(24) ?: pet.quotes.pick(pet.quotes.working, "运行工具中…")
-            PetMood.Happy -> pet.quotes.pick(pet.quotes.happy, "完成啦！"); PetMood.Sleepy, PetMood.Idle -> null
+            PetMood.Approval -> trStaticApproval(llmState.pendingApproval?.toolName); PetMood.Error -> "Something went wrong. See details for more information."; PetMood.Thinking -> pet.quotes.pick(pet.quotes.thinking, "Thinking…")
+            PetMood.Working -> bgTask?.detail?.takeIf { it.isNotBlank() }?.take(24) ?: pet.quotes.pick(pet.quotes.working, "Running a tool…")
+            PetMood.Happy -> pet.quotes.pick(pet.quotes.happy, "Done!"); PetMood.Sleepy, PetMood.Idle -> null
         }
     }
     var tapBubble by remember { mutableStateOf<String?>(null) }; var menuExpanded by remember { mutableStateOf(false) }; val bounceScale = remember { Animatable(1f) }; val scope = rememberCoroutineScope()
@@ -140,4 +140,4 @@ import kotlin.math.roundToInt
     }
 }
 
-private fun trStaticApproval(toolName: String?): String = if (toolName.isNullOrBlank()) "等待你确认操作" else "需要确认：$toolName"
+private fun trStaticApproval(toolName: String?): String = if (toolName.isNullOrBlank()) "Waiting for your approval" else "Approval required: $toolName"
