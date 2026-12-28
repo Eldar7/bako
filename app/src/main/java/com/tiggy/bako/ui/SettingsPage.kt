@@ -226,33 +226,33 @@ private val MiniMaxH3ResolutionPresets = listOf(VideoResolutionPreset(480, 288, 
                                     }
                                 )
                             }
-                            settingsGroup("oem-background", { "后台保活与省电放行" }) {
+                            settingsGroup("oem-background", { "Background operation & battery optimization" }) {
                                 SettingRow(
-                                    title = "${oemGuidance.title(isZh = true)}（${if (ignoringBatteryOpt) "已放行" else "待放行"}）",
-                                    detail = "避免长任务或本机 API 在后台被清理",
+                                    title = "${oemGuidance.title(isZh = LocalLocalizedContext.current.resources.configuration.locales[0]?.language?.startsWith("zh") == true)} (${if (ignoringBatteryOpt) "Allowed" else "Not allowed"})",
+                                    detail = "Prevent long-running tasks or the local API from being stopped in the background",
                                     onClick = { OemBackgroundGuide.openBatteryWhitelist(context); ignoringBatteryOpt = OemBackgroundGuide.isIgnoringBatteryOptimizations(context) },
                                     trailing = {
                                         TextButton(onClick = {
                                             OemBackgroundGuide.openBatteryWhitelist(context); ignoringBatteryOpt = OemBackgroundGuide.isIgnoringBatteryOptimizations(context)
                                         }) {
-                                            Text("前往设置")
+                                            Text("Open settings")
                                         }
                                     }
                                 )
-                                Text(if (showOemSteps) "收起机型放行步骤" else "查看 ${oemFamily.name} 放行步骤", color = OmniColors.Accent, style = MaterialTheme.typography.labelSmall,
+                                Text(if (showOemSteps) "Hide device-specific steps" else "View ${oemFamily.name} setup steps", color = OmniColors.Accent, style = MaterialTheme.typography.labelSmall,
                                     modifier = Modifier .clickable { showOemSteps = !showOemSteps } .padding(bottom = 8.dp))
                                 if (showOemSteps) {
                                     Surface(shape = RoundedCornerShape(10.dp), color = OmniColors.Field, border = BorderStroke(0.5.dp, OmniColors.Line), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
                                         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            oemGuidance.steps(isZh = true).forEachIndexed { idx, step -> Text("${idx + 1}. $step", color = OmniColors.Muted, style = MaterialTheme.typography.bodySmall) }
+                                            oemGuidance.steps(isZh = LocalLocalizedContext.current.resources.configuration.locales[0]?.language?.startsWith("zh") == true).forEachIndexed { idx, step -> Text("${idx + 1}. $step", color = OmniColors.Muted, style = MaterialTheme.typography.bodySmall) }
                                         }
                                     }
                                 }
                             }
-                            settingsGroup("diagnostics-export", { "排障与反馈" }) {
+                            settingsGroup("diagnostics-export", { "Troubleshooting & feedback" }) {
                                 SettingRow(
-                                    title = "自动上传脱敏错误日志",
-                                    detail = "崩溃/报错时上报至 logs.bako.run",
+                                    title = "Automatically upload redacted error logs",
+                                    detail = "Send reports to logs.bako.run when the app crashes or encounters an error",
                                     onClick = { com.tiggy.bako.diagnostics.DiagnosticsConsentStore.setAutoUploadEnabled(context, !diagnosticsConsent.autoUploadEnabled) },
                                     trailing = {
                                         Switch(
@@ -264,8 +264,8 @@ private val MiniMaxH3ResolutionPresets = listOf(VideoResolutionPreset(480, 288, 
                                 )
                                 HorizontalDivider(thickness = 0.5.dp, color = OmniColors.Line)
                                 SettingRow(
-                                    title = "诊断日志",
-                                    detail = "预览、上传或导出 .zip",
+                                    title = "Diagnostic logs",
+                                    detail = "Preview, upload, or export a .zip file",
                                     onClick = { showFeedbackDialog = true },
                                     trailing = {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -280,24 +280,24 @@ private val MiniMaxH3ResolutionPresets = listOf(VideoResolutionPreset(480, 288, 
                                                             val zip = withContext(Dispatchers.IO) { DiagnosticsExporter.export(context) }
                                                             context.startActivity(Intent.createChooser(DiagnosticsExporter.buildShareIntent(context, zip), zip.name))
                                                         }.onFailure { err ->
-                                                            Toast.makeText(context, err.message ?: "导出失败", Toast.LENGTH_SHORT).show()
+                                                            Toast.makeText(context, err.message ?: "Export failed", Toast.LENGTH_SHORT).show()
                                                         }
                                                         exportingDiagnostics = false
                                                     }
-                                                }) { Text("导出") }
+                                                }) { Text("Export") }
                                             }
-                                            TextButton(onClick = { showFeedbackDialog = true }) { Text("上传") }
+                                            TextButton(onClick = { showFeedbackDialog = true }) { Text("Upload") }
                                         }
                                     }
                                 )
                                 HorizontalDivider(thickness = 0.5.dp, color = OmniColors.Line)
                                 SettingRow(
-                                    title = if (unreadFeedbackUpdates > 0) "反馈与许愿（$unreadFeedbackUpdates 条更新）" else "反馈与许愿",
-                                    detail = "查看处理进度或提交建议",
+                                    title = if (unreadFeedbackUpdates > 0) "Feedback & requests ($unreadFeedbackUpdates updates)" else "Feedback & requests",
+                                    detail = "Track your submissions or send a suggestion",
                                     onClick = { showTrackingSheet = true },
                                     trailing = {
                                         TextButton(onClick = { showTrackingSheet = true }) {
-                                            Text(if (trackedSubmissions.isNotEmpty()) "打开 (${trackedSubmissions.size})" else "打开")
+                                            Text(if (trackedSubmissions.isNotEmpty()) "Open (${trackedSubmissions.size})" else "Open")
                                         }
                                     }
                                 )
