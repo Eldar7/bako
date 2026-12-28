@@ -187,7 +187,7 @@ fun DiagnosticsTrackingSheet(
                             ) {
                                 Text("No submissions yet", color = OmniColors.Ink, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                                 Text(
-                                    "上传Log或Submit a request后，可在此跟踪进度与回复。",
+                                    "After uploading a log or submitting a request, you can track its status and replies here.",
                                     color = OmniColors.Dim,
                                     style = MaterialTheme.typography.bodySmall
                                 )
@@ -282,7 +282,7 @@ fun DiagnosticsTrackingSheet(
                                         wishTitle = ""
                                         wishDetail = ""
                                         wishResult = null
-                                        syncNotice = "Request已收到！已加入「My submissions」持续跟踪审核与排期。"
+                                        syncNotice = "Request received! It has been added to My submissions so you can track review and scheduling."
                                         tab = FeedbackHubTab.MySubmissions
                                     }.onFailure { err ->
                                         wishResult = false to (err.message ?: "Submission failed. Please try again later.")
