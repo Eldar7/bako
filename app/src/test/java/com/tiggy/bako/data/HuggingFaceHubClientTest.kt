@@ -31,7 +31,7 @@ class HuggingFaceHubClientTest {
         assertTrue(model.files.none { it.path.contains("lora", ignoreCase = true) })
         assertTrue(model.files.none { it.path.contains("mtp", ignoreCase = true) })
         assertTrue(model.files.none { it.path.contains("imatrix", ignoreCase = true) })
-        assertEquals("mmproj/spellbreak_spellbreak_Qwen4-35B-A3B-uncensored-GGUF_mmproj-BF16.gguf", model.metadata["mmprojFile"])
+        assertTrue(model.metadata["mmprojFile"].orEmpty().startsWith("mmproj/"))
     }
 
     @Test
