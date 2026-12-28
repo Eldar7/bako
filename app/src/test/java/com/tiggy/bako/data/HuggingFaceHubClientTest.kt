@@ -8,6 +8,42 @@ import org.junit.Test
 
 class HuggingFaceHubClientTest {
     @Test
+    fun qwen4UncensoredRepoDoesNotOfferLoraOrVisionProjectorAsStandaloneChatModels() {
+        val json = """
+            [
+              {"type":"file","path":"no-ple/Qwen4-35B-A3B-uncensored-IQ2_XXS-no-ple.gguf","size":11300000000},
+              {"type":"file","path":"Qwen4-35B-A3B-uncensored-lora-F16.gguf","size":51000000},
+              {"type":"file","path":"mmproj-BF16.gguf","size":861000000},
+              {"type":"file","path":"mtp-Qwen4-35B-A3B-uncensored-Q4_0.gguf","size":1100000000},
+              {"type":"file","path":"Qwen4-35B-A3B-uncensored-imatrix.gguf","size":371000000}
+            ]
+        """.trimIndent()
+
+        val options = HuggingFaceHubClient.parseRepoTree(
+            "spellbreak/Qwen4-35B-A3B-uncensored-GGUF", "main", json, HubSearchCategory.GgufChat
+        )
+
+        assertEquals(1, options.size)
+        val model = options.single()
+        assertEquals("no-ple/Qwen4-35B-A3B-uncensored-IQ2_XXS-no-ple.gguf", model.entryFile)
+        assertEquals(2, model.files.size)
+        assertTrue(model.files.any { it.path == "mmproj-BF16.gguf" })
+        assertTrue(model.files.none { it.path.contains("lora", ignoreCase = true) })
+        assertTrue(model.files.none { it.path.contains("mtp", ignoreCase = true) })
+        assertTrue(model.files.none { it.path.contains("imatrix", ignoreCase = true) })
+        assertTrue(model.metadata["mmprojFile"].orEmpty().startsWith("mmproj/"))
+    }
+
+    @Test
+    fun recognizesQwen4LoRaAndMtpAsSidecarsRegardlessOfPrecisionSuffix() {
+        assertTrue(HuggingFaceHubClient.isGgufSidecar("Qwen4-35B-A3B-uncensored-lora-F16.gguf"))
+        assertTrue(HuggingFaceHubClient.isGgufSidecar("mtp-Qwen4-35B-A3B-uncensored-Q4_0.gguf"))
+        assertTrue(HuggingFaceHubClient.isGgufSidecar("mmproj-BF16.gguf"))
+        assertTrue(HuggingFaceHubClient.isGgufSidecar("Qwen4-35B-A3B-uncensored-imatrix.gguf"))
+        assertTrue(!HuggingFaceHubClient.isGgufSidecar("Qwen4-35B-A3B-uncensored-IQ2_XXS.gguf"))
+    }
+
+    @Test
     fun parsesGgufTreeAndOrdersQuantizationsWithLfsSha256() {
         val hashA = "a".repeat(64)
         val hashB = "b".repeat(64)
