@@ -688,7 +688,7 @@ struct LlamaChatSession::Impl {
                 if (cancelled.load()) return false;
                 if (status != 0) {
                     const std::string detail = TakeLastNativeError();
-                    error = "GGUF 推理前向计算失败（状态码 " + std::to_string(status) + "）" + (detail.empty() ? "" : (": " + detail)); return false;
+                    error = "GGUF inference forward pass failed (status code " + std::to_string(status) + "）" + (detail.empty() ? "" : (": " + detail)); return false;
                 }
                 if (syncMtp && mtpContext && mtpEmbdDim > 0 && mtpKvSynced) {
                     const float* hBase = llama_get_embeddings_nextn(context);
@@ -708,9 +708,9 @@ struct LlamaChatSession::Impl {
             }
             return true;
         } catch (const std::exception& e) {
-            error = std::string("GGUF 后端计算异常: ") + e.what(); return false;
+            error = std::string("GGUF backend computation error: ") + e.what(); return false;
         } catch (...) {
-            error = "GGUF 后端发生未知计算异常"; return false;
+            error = "Unknown GGUF backend computation error"; return false;
         }
     }
 };
@@ -789,9 +789,9 @@ bool LlamaChatSession::Load(const std::string& modelPath, int threadCount, int c
     std::lock_guard<std::mutex> lock(impl_->executionMutex);
     impl_->cancelled.store(false);
     error.clear();
-    if (threadCount < 1 || threadCount > 16 || contextTokens < 512 || contextTokens > kMaxSupportedContextTokens) { error = "推理线程或上下文预算无效（支持 512–1048576 tokens）"; return false; }
+    if (threadCount < 1 || threadCount > 16 || contextTokens < 512 || contextTokens > kMaxSupportedContextTokens) { error = "Invalid inference thread count or context size (supported: 512–1048576 tokens)"; return false; }
     std::error_code ec;
-    if (!std::filesystem::is_regular_file(modelPath, ec) || ec) { error = "GGUF 模型文件不存在"; return false; }
+    if (!std::filesystem::is_regular_file(modelPath, ec) || ec) { error = "GGUF model file does not exist"; return false; }
     try {
         ClearLastNativeError();
         impl_->Clear();
@@ -849,11 +849,11 @@ bool LlamaChatSession::Load(const std::string& modelPath, int threadCount, int c
             }
             offloadActive = true; visionDev = openClDev ? openClDev : htpDevs.front();
             const std::string layerTag = (hexPlan.nGpuLayers > 0 && preload.blockCount > 0)
-                ? (" · " + std::to_string(hexPlan.nGpuLayers) + "/" + std::to_string(preload.blockCount) + "层")
+                ? (" · " + std::to_string(hexPlan.nGpuLayers) + "/" + std::to_string(preload.blockCount) + " layers")
                 : (hexPlan.offloadOutputToCpu ? " · output→CPU" : "");
             backendLabel = openClDev
-                ? ("三端协同 · HTP×" + std::to_string(hexPlan.neededSessions) + (hexPlan.spillDenseToOpenCl ? " + OpenCL" : " + OpenCL(视觉)") + " + CPU" + layerTag)
-                : ("Hexagon HTP · " + DeviceDisplayLabel(htpDevs.front(), "Hexagon") + (hexPlan.neededSessions > 1 ? (" (" + std::to_string(hexPlan.neededSessions) + "×会话)") : "") + layerTag);
+                ? ("Hybrid HTP ×" + std::to_string(hexPlan.neededSessions) + (hexPlan.spillDenseToOpenCl ? " + OpenCL" : " + OpenCL (vision)") + " + CPU" + layerTag)
+                : ("Hexagon HTP · " + DeviceDisplayLabel(htpDevs.front(), "Hexagon") + (hexPlan.neededSessions > 1 ? (" (" + std::to_string(hexPlan.neededSessions) + " sessions)") : "") + layerTag);
             BAKO_LOGI(kLogTag, "Hexagon plan: sessions=%zu ngl=%d outCpu=%d batch=%d/%d hexBytes=%.2f GiB trunk=%.2f GiB pleLazy=%d",
                 hexPlan.neededSessions, hexPlan.nGpuLayers, hexPlan.offloadOutputToCpu ? 1 : 0, hexPlan.nBatch, hexPlan.nUbatch, static_cast<double>(preload.hexagonSupportedBytes) / kGiB,
                 static_cast<double>(preload.activeTrunkBytes) / kGiB, preload.hasLazyPleShard ? 1 : 0);
@@ -863,7 +863,7 @@ bool LlamaChatSession::Load(const std::string& modelPath, int threadCount, int c
             backendLabel = "Metal · " + DeviceDisplayLabel(mtlDev, "Apple Metal");
         };
         if (pref == GgufBackendPref::Metal) {
-            if (auto mtlDev = FindBackendDevice(GgufBackendPref::Metal)) { applyMetalDevice(mtlDev); } else { error = "当前设备未检测到可用的 Apple Metal GPU 后端"; return false; }
+            if (auto mtlDev = FindBackendDevice(GgufBackendPref::Metal)) { applyMetalDevice(mtlDev); } else { error = "No compatible Apple Metal GPU backend was detected on this device"; return false; }
         } else if (pref == GgufBackendPref::HeteroNpuGpuCpu) {
             auto htpDevs = CollectBackendDevices(GgufBackendPref::HexagonNpu);
             auto clDev = FindBackendDevice(GgufBackendPref::OpenCl);
@@ -872,13 +872,13 @@ bool LlamaChatSession::Load(const std::string& modelPath, int threadCount, int c
             } else if (clDev) {
                 selectedDevs = {clDev, nullptr}; modelParams.devices = selectedDevs.data(); modelParams.n_gpu_layers = -1; visionDev = clDev; offloadActive = true;
                 backendLabel = "OpenCL + CPU · " + DeviceDisplayLabel(clDev, "OpenCL");
-            } else { error = "当前设备未检测到可用的 Hexagon NPU 或 OpenCL GPU 后端"; return false; }
+            } else { error = "No compatible Hexagon NPU or OpenCL GPU backend was detected on this device"; return false; }
         } else if (pref == GgufBackendPref::Vulkan || pref == GgufBackendPref::OpenCl || pref == GgufBackendPref::HexagonNpu) {
             auto matched = CollectBackendDevices(pref);
             if (matched.empty()) {
                 error = (pref == GgufBackendPref::HexagonNpu)
-                    ? (ProbeHexagonFastRpcAvailable() ? "当前公开版未内嵌高通 Hexagon HTP 算子库（需 Hexagon SDK 实验构建）" : "当前设备未检测到高通 Hexagon HTP NPU")
-                    : (pref == GgufBackendPref::Vulkan ? "当前设备未检测到可用的 Vulkan GPU 后端" : "当前设备未检测到可用的 OpenCL GPU 后端");
+                    ? (ProbeHexagonFastRpcAvailable() ? "The public build does not include the Qualcomm Hexagon HTP operator library (an experimental Hexagon SDK build is required)" : "No Qualcomm Hexagon HTP NPU was detected on this device")
+                    : (pref == GgufBackendPref::Vulkan ? "No compatible Vulkan GPU backend was detected on this device" : "No compatible OpenCL GPU backend was detected on this device");
                 return false;
             }
             if (pref == GgufBackendPref::HexagonNpu) {
@@ -889,7 +889,7 @@ bool LlamaChatSession::Load(const std::string& modelPath, int threadCount, int c
                 if (preload.activeTrunkBytes > 8ULL * kGiB) {
                     ggml_backend_buffer_type_t cpuBuft = ggml_backend_cpu_buffer_type();
                     buftOverrides = {{"per_layer_token_embd.*", cpuBuft}, {"\\.ffn_.*_exps\\.", cpuBuft}, {nullptr, nullptr}}; modelParams.tensor_buft_overrides = buftOverrides.data();
-                    backendLabel = std::string(pfx) + " 混合 · " + DeviceDisplayLabel(matched.front(), pfx);
+                    backendLabel = std::string(pfx) + " Hybrid · " + DeviceDisplayLabel(matched.front(), pfx);
                 } else { backendLabel = std::string(pfx) + " · " + DeviceDisplayLabel(matched.front(), pfx); }
             }
         } else {
@@ -911,7 +911,7 @@ bool LlamaChatSession::Load(const std::string& modelPath, int threadCount, int c
                         if (preload.activeTrunkBytes > 8ULL * kGiB) {
                             ggml_backend_buffer_type_t cpuBuft = ggml_backend_cpu_buffer_type();
                             buftOverrides = {{"per_layer_token_embd.*", cpuBuft}, {"\\.ffn_.*_exps\\.", cpuBuft}, {nullptr, nullptr}}; modelParams.tensor_buft_overrides = buftOverrides.data();
-                            backendLabel = "Vulkan 混合 · " + DeviceDisplayLabel(vkDev, "Vulkan");
+                            backendLabel = "Vulkan Hybrid · " + DeviceDisplayLabel(vkDev, "Vulkan");
                         } else { backendLabel = "Vulkan · " + DeviceDisplayLabel(vkDev, "Vulkan"); }
                     }
                 }
@@ -935,7 +935,7 @@ bool LlamaChatSession::Load(const std::string& modelPath, int threadCount, int c
             return false;
         }
         impl_->vocab = llama_model_get_vocab(impl_->model);
-        if (!impl_->vocab) { error = "GGUF 词表无效"; impl_->Clear(); return false; }
+        if (!impl_->vocab) { error = "Invalid GGUF vocabulary"; impl_->Clear(); return false; }
         char archBuf[64] = {};
         const int32_t archLen = llama_model_meta_val_str(impl_->model, "general.architecture", archBuf, sizeof(archBuf));
         impl_->modelArch = (archLen > 0) ? std::string(archBuf, static_cast<size_t>(std::min<int32_t>(archLen, 63))) : "";
@@ -1022,7 +1022,7 @@ bool LlamaChatSession::Load(const std::string& modelPath, int threadCount, int c
         }
         if (!impl_->context) {
             const std::string detail = TakeLastNativeError();
-            error = "无法创建 " + std::to_string(effectiveCtx) + " token 推理上下文" + (detail.empty() ? "（可用内存不足或架构不兼容）" : (": " + detail));
+            error = "Unable to create " + std::to_string(effectiveCtx) + "-token inference context" + (detail.empty() ? " (insufficient available memory or incompatible architecture)" : (": " + detail));
             impl_->Clear();
             return false;
         }
@@ -1090,10 +1090,10 @@ bool LlamaChatSession::Load(const std::string& modelPath, int threadCount, int c
         return true;
     } catch (const std::exception& e) {
         impl_->Clear();
-        error = std::string("GGUF 模型加载异常: ") + e.what(); return false;
+        error = std::string("GGUF model loading exception: ") + e.what(); return false;
     } catch (...) {
         impl_->Clear();
-        error = "GGUF 模型加载发生未知异常"; return false;
+        error = "Unknown GGUF model loading exception"; return false;
     }
 }
 int LlamaChatSession::EffectiveContextTokens() const { return impl_->contextTokens.load(std::memory_order_relaxed); }
@@ -1110,24 +1110,24 @@ LlamaChatResult LlamaChatSession::Generate(const LlamaChatRequest& request,
     impl_->cancelled.store(false);
     ClearLastNativeError();
     LlamaChatResult result;
-    if (!impl_->model || !impl_->context || !impl_->vocab) { result.error = "GGUF 模型尚未加载"; return result; }
+    if (!impl_->model || !impl_->context || !impl_->vocab) { result.error = "GGUF model has not been loaded"; return result; }
     if (request.messages.size() < 2 || request.messages.size() > 1002 || request.conversationId.empty() || request.messages.front().first != "system" ||
         request.messages.back().first != "user") {
-        result.error = "对话必须以 system 开始，并以 user 消息结束"; return result;
+        result.error = "A conversation must start with a system message and end with a user message"; return result;
     }
-    if (request.maxNewTokens < 1 || request.maxNewTokens >= impl_->contextTokens) { result.error = "输出长度必须小于上下文预算"; return result; }
+    if (request.maxNewTokens < 1 || request.maxNewTokens >= impl_->contextTokens) { result.error = "The output length must be smaller than the context size"; return result; }
     auto* memory = llama_get_memory(impl_->context);
     bool promptOpenedThink = false;
     const bool isVisionTurn = !request.imagePaths.empty();
     int32_t currentPos = 0;
     if (isVisionTurn) {
 #if defined(OMNI_LLAMA_HAS_MTMD)
-        if (!impl_->mtmdCtx || !impl_->hasVision.load()) { result.error = "当前模型未绑定视觉投影文件（mmproj），请先在模型页导入或绑定配套的 mmproj*.gguf"; return result; }
+        if (!impl_->mtmdCtx || !impl_->hasVision.load()) { result.error = "No vision projector (mmproj) is attached to the current model. Import or attach the matching mmproj*.gguf file on the Models page."; return result; }
         mtmd::bitmaps bitmaps;
         auto opt = mtmd_helper_init_opt_default();
         for (const auto& p : request.imagePaths) {
             auto w = mtmd_helper_bitmap_init_from_file(impl_->mtmdCtx, p.c_str(), false, opt);
-            if (!w.bitmap) { result.error = "无法读取所选图片（支持 JPG / PNG / BMP 格式）"; return result; }
+            if (!w.bitmap) { result.error = "Could not read the selected image (supported formats: JPG, PNG, BMP)"; return result; }
             bitmaps.entries.emplace_back(w.bitmap);
         }
         const std::string marker = mtmd_default_marker();
@@ -1151,9 +1151,9 @@ LlamaChatResult LlamaChatSession::Generate(const LlamaChatRequest& request,
         while (rc == 0 && static_cast<int>(mtmd_helper_get_n_tokens(chunks.ptr.get())) + request.maxNewTokens > impl_->contextTokens && history.size() > 2) {
             result.droppedMessages += DropOldestTurn(history); rc = tokVision();
         }
-        if (rc != 0 || !chunks.ptr) { result.error = "多模态图文输入编码失败（错误码 " + std::to_string(rc) + "）"; return result; }
+        if (rc != 0 || !chunks.ptr) { result.error = "Failed to encode multimodal text-and-image input (error code " + std::to_string(rc) + "）"; return result; }
         const size_t nVis = mtmd_helper_get_n_tokens(chunks.ptr.get());
-        if (static_cast<int>(nVis) + request.maxNewTokens > impl_->contextTokens) { result.error = "图文输入超过当前上下文预算，请在设置中调大上下文窗口或缩短历史对话"; return result; }
+        if (static_cast<int>(nVis) + request.maxNewTokens > impl_->contextTokens) { result.error = "The text-and-image input exceeds the context size. Increase the context window in Settings or shorten the conversation history."; return result; }
         result.promptTokens = static_cast<int>(nVis); llama_memory_clear(memory, true);
         if (impl_->mtpContext) { llama_memory_clear(llama_get_memory(impl_->mtpContext), true); impl_->mtpKvSynced = false; }
         impl_->kvTokens.clear();
@@ -1164,18 +1164,18 @@ LlamaChatResult LlamaChatSession::Generate(const LlamaChatRequest& request,
         try {
             rc = mtmd_helper_eval_chunks(impl_->mtmdCtx, impl_->context, chunks.ptr.get(), 0, 0, impl_->batchSize, true, &newPast);
         } catch (const std::exception& e) {
-            result.finish = LlamaChatFinish::Error; result.error = std::string("视觉编码计算异常: ") + e.what(); return result;
+            result.finish = LlamaChatFinish::Error; result.error = std::string("Vision encoding error: ") + e.what(); return result;
         } catch (...) {
-            result.finish = LlamaChatFinish::Error; result.error = "视觉编码发生未知计算异常"; return result;
+            result.finish = LlamaChatFinish::Error; result.error = "Unknown vision encoding error"; return result;
         }
         if (impl_->cancelled.load()) { result.finish = LlamaChatFinish::Cancelled; return result; }
-        if (rc != 0) { result.finish = LlamaChatFinish::Error; result.error = "多模态视觉前向计算失败（状态码 " + std::to_string(rc) + "）"; return result; }
+        if (rc != 0) { result.finish = LlamaChatFinish::Error; result.error = "Multimodal vision forward pass failed (status code " + std::to_string(rc) + "）"; return result; }
         llama_set_causal_attn(impl_->context, true);
         llama_synchronize(impl_->context);
         result.prefilledTokens = result.promptTokens;
         result.prefillUs = std::max<int64_t>(0, NowUs() - t0); currentPos = static_cast<int32_t>(newPast);
 #else
-        result.error = "当前构建未启用多模态视觉支持（mtmd）"; return result;
+        result.error = "Multimodal vision support (mtmd) is not enabled in this build"; return result;
 #endif
     } else {
         const int clampedEffort = static_cast<int>(ClampReasoningEffort(request.reasoningEffort));
@@ -1188,12 +1188,12 @@ LlamaChatResult LlamaChatSession::Generate(const LlamaChatRequest& request,
             std::tie(prompt, promptOpenedThink) = impl_->RenderPrompt(history, clampedEffort);
             promptTokens = impl_->Tokenize(prompt);
         }
-        if (promptTokens.empty()) { result.error = "对话输入分词失败"; return result; }
+        if (promptTokens.empty()) { result.error = "Failed to tokenize conversation input"; return result; }
         // Automatically clamp output budget below remaining context headroom so short first-turn
         // messages (e.g. "你好") with Agent tool schemas never fail just because maxNewTokens is
         // close to n_ctx (e.g. 64K/64K, 8K/8K, or 4K/1K).
         const int maxAvail = impl_->contextTokens - static_cast<int>(promptTokens.size());
-        if (maxAvail < 1) { result.error = "当前输入超过上下文预算，请缩短输入或新建会话"; return result; }
+        if (maxAvail < 1) { result.error = "The input exceeds the context size. Shorten the input or start a new conversation."; return result; }
         result.promptTokens = static_cast<int>(promptTokens.size());
         auto commonPrefix = [&]() {
             size_t n = 0;
@@ -1554,9 +1554,9 @@ LlamaChatResult LlamaChatSession::Generate(const LlamaChatRequest& request,
             }
         }
     } catch (const std::exception& e) {
-        result.error = std::string("GGUF 生成异常: ") + e.what();
+        result.error = std::string("GGUF generation exception: ") + e.what();
     } catch (...) {
-        result.error = "GGUF 生成发生未知异常";
+        result.error = "Unknown GGUF generation exception";
     }
     if (result.error.empty() && !impl_->cancelled.load()) llama_synchronize(impl_->context);
     result.decodeUs = std::max<int64_t>(0, NowUs() - decodeStart);
