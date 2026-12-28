@@ -218,12 +218,29 @@ object HuggingFaceHubClient {
                 splitWarningKey = if (isSplit) HubSplitWarning.SplitGguf else null)
         }.sortedWith(compareBy<HfRepoOption> { it.splitWarning != null }.thenBy { quantPriority(it.quantTag) }.thenBy { it.totalBytes })
     }
+    /**
+     * GGUF repositories often contain auxiliary files beside the actual model weights.
+     * These must never be offered as standalone chat models: they require a base model
+     * or are only used during conversion/calibration.
+     */
+    internal fun isGgufSidecar(path: String): Boolean {
+        val normalized = path.lowercase(Locale.ROOT)
+        val name = normalized.substringAfterLast('/')
+        return name.contains("mmproj") ||
+            name.contains("imatrix") ||
+            name.startsWith("mtp-") ||
+            normalized.startsWith("mtp/") || normalized.contains("/mtp/") ||
+            normalized.startsWith("engram/") || normalized.contains("/engram/") ||
+            name.contains("-lora-") || name.endsWith("-lora.gguf") ||
+            normalized.startsWith("lora/") || normalized.contains("/lora/") ||
+            normalized.startsWith("loras/") || normalized.contains("/loras/")
+    }
+
     private fun extractGgufChatOptions(repo: String, revision: String, files: List<HfDownloadFile>): List<HfRepoOption> {
         val ggufs = files.filter { file ->
             val lower = file.path.lowercase(Locale.ROOT); val fileName = lower.substringAfterLast('/')
-            lower.endsWith(".gguf") && !fileName.contains("mmproj") && !lower.contains("imatrix") && !fileName.startsWith("dspark") &&
-                !fileName.startsWith("mtp-") && !lower.startsWith("mtp/") && !lower.contains("/mtp/") && !lower.startsWith("engram/") &&
-                !fileName.endsWith("-lora.gguf") && !lower.startsWith("experimental/") && !lower.startsWith("research/")
+            lower.endsWith(".gguf") && !isGgufSidecar(file.path) && !fileName.startsWith("dspark") &&
+                !lower.startsWith("experimental/") && !lower.startsWith("research/")
         }
         val preferredMmproj = files.filter { file ->
             val lower = file.path.lowercase(Locale.ROOT); lower.endsWith(".gguf") && lower.substringAfterLast('/').contains("mmproj") && !lower.contains("imatrix")
